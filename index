@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Área do Cliente</title>
+  <link rel="preconnect" href="https://script.google.com" crossorigin />
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin />
+  <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin />
+  <style>
+    :root {
+      --cor-principal: #1f5fbf;
+      --cor-texto: #1d2733;
+      --cor-cartao: #ffffff;
+      --cor-fundo: #eef1f4;
+      --escurecer: 0.30;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--cor-texto);
+      background-color: var(--cor-fundo);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Só oculta no primeiro carregamento absoluto (sem cache no navegador) */
+    body.carregando-inicial .main-wrapper,
+    body.carregando-inicial footer {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    /* ===== Tela de carregamento: gatinho construtor caminhando ===== */
+    .loading-screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 24px;
+      background-color: var(--cor-fundo, #eef1f4);
+      color: var(--cor-texto, #1d2733);
+      z-index: 9999;
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 0.001s ease, visibility 0.001s linear 0.001s;
+    }
+
+    .loading-screen.oculta {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.001s ease, visibility 0.001s linear 0.001s;
+    }
+
+    .gato-svg {
+      width: min(400px, 92vw);
+      height: auto;
+      overflow: visible;
+    }
+
+    .loading-msg {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 0.2px;
+    }
+
+    .loading-msg .pts i {
+      font-style: normal;
+      animation: ld-pisca 1.2s infinite both;
+    }
+    .loading-msg .pts i:nth-child(2) { animation-delay: 0.2s; }
+    .loading-msg .pts i:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes ld-pisca {
+      0%, 80%, 100% { opacity: 0.15; }
+      30% { opacity: 1; }
+    }
+
+    .gato-corpo   { animation: ld-pulo 0.5s ease-in-out infinite alternate; }
+    .gato-perna-a { transform-origin: 106px 160px; animation: ld-passo-a 0.5s ease-in-out infinite alternate; }
+    .gato-perna-b { transform-origin: 134px 160px; animation: ld-passo-b 0.5s ease-in-out infinite alternate; }
+    .gato-braco-a { transform-origin: 90px 124px;  animation: ld-braco-a 0.5s ease-in-out infinite alternate; }
+    .gato-braco-b { transform-origin: 152px 124px; animation: ld-braco-b 0.5s ease-in-out infinite alternate; }
+    .gato-rabo    { transform-origin: 94px 150px;  animation: ld-rabo 0.5s ease-in-out infinite alternate; }
+    .gato-olhos   { transform-origin: 120px 90px;  animation: ld-pisca-olho 3.2s infinite; }
+    .gato-chao    { animation: ld-chao 0.5s linear infinite; }
+    .gato-carga-f { transform-origin: 152px 124px; animation: ld-carga 0.5s ease-in-out infinite alternate; }
+    .gato-carga-t { transform-origin: 90px 124px;  animation: ld-carga 0.5s ease-in-out infinite alternate; }
+    .gato-caixa   { animation: ld-pulo 0.5s ease-in-out infinite alternate; }
+    .gato-sombra  { transform-origin: 120px 194px; animation: ld-sombra 0.5s ease-in-out infinite alternate; }
+
+    @keyframes ld-pulo      { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+    @keyframes ld-passo-a   { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
+    @keyframes ld-passo-b   { from { transform: rotate(24deg); }  to { transform: rotate(-24deg); } }
+    @keyframes ld-braco-a   { from { transform: rotate(14deg); }  to { transform: rotate(-14deg); } }
+    @keyframes ld-braco-b   { from { transform: rotate(-6deg); }  to { transform: rotate(6deg); } }
+    @keyframes ld-rabo      { from { transform: rotate(-8deg); }  to { transform: rotate(10deg); } }
+    @keyframes ld-carga     { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
+    @keyframes ld-chao      { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 30; } }
+    @keyframes ld-sombra    { from { transform: scaleX(1); } to { transform: scaleX(0.9); } }
+    @keyframes ld-pisca-olho { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .gato-corpo, .gato-perna-a, .gato-perna-b, .gato-braco-a, .gato-braco-b,
+      .gato-rabo, .gato-olhos, .gato-chao, .gato-sombra, .gato-caixa,
+      .gato-carga-f, .gato-carga-t { animation: none; }
+    }
+
+    .bg-layer {
+      position: fixed;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      z-index: -2;
+      display: none;
+      animation: bg-entra 0.001s ease both;
+    }
+
+    @keyframes bg-entra { from { opacity: 0; } to { opacity: 1; } }
+
+    .bg-overlay {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, var(--escurecer));
+      z-index: -1;
+      display: none;
+    }
+
+    .main-wrapper {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 16px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 460px;
+      background-color: var(--cor-cartao);
+      border-radius: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+      padding: 32px 28px;
+      transition: max-width 0.001s ease;
+    }
+
+    .card.wide {
+      max-width: 720px;
+    }
+
+    .brand-logo {
+      display: none;
+      justify-content: center;
+      margin-bottom: 18px;
+    }
+
+    .brand-logo img {
+      max-height: 76px;
+      max-width: 240px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+
+    h1 {
+      font-size: 1.55rem;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 6px;
+      color: var(--cor-texto);
+    }
+
+    .subtitle {
+      font-size: 0.95rem;
+      text-align: center;
+      opacity: 0.78;
+      margin-bottom: 22px;
+      line-height: 1.45;
+    }
+
+    .subtitle:empty {
+      display: none;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="email"] {
+      width: 100%;
+      padding: 11px 13px;
+      font-size: 0.96rem;
+      border: 1px solid rgba(29, 39, 51, 0.22);
+      border-radius: 8px;
+      background-color: #ffffff;
+      color: #1d2733;
+      outline: none;
+      transition: border-color 0.001s ease, box-shadow 0.001s ease;
+    }
+
+    input:focus {
+      border-color: var(--cor-principal);
+      box-shadow: 0 0 0 3px rgba(31, 95, 191, 0.16);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 11px 16px;
+      font-size: 0.98rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: opacity 0.001s ease, transform 0.001s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      opacity: 0.92;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.995);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: var(--cor-principal);
+      color: #ffffff;
+    }
+
+    .btn-secondary {
+      background-color: transparent;
+      color: var(--cor-principal);
+      border: 1px solid var(--cor-principal);
+      margin-top: 10px;
+    }
+
+    .btn-sm {
+      width: auto;
+      padding: 7px 14px;
+      font-size: 0.86rem;
+      border-radius: 7px;
+    }
+
+    .links-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--cor-principal);
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .link-btn:hover {
+      opacity: 0.8;
+    }
+
+    .alert {
+      margin-top: 14px;
+      padding: 11px 13px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      line-height: 1.45;
+      display: none;
+    }
+
+    .alert.error {
+      display: block;
+      background-color: #fdecea;
+      color: #9f1c1c;
+      border: 1px solid #f5c2c7;
+    }
+
+    .alert.info {
+      display: block;
+      background-color: #e8f1fc;
+      color: #134074;
+      border: 1px solid #b6d4fe;
+    }
+
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(29, 39, 51, 0.12);
+      flex-wrap: wrap;
+    }
+
+    .panel-title-group h2 {
+      font-size: 1.3rem;
+      margin-bottom: 2px;
+    }
+
+    .panel-user {
+      font-size: 0.88rem;
+      opacity: 0.78;
+    }
+
+    .folder-block {
+      margin-bottom: 18px;
+    }
+
+    .folder-heading {
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px dashed rgba(29, 39, 51, 0.14);
+      text-transform: capitalize;
+    }
+
+    .file-list {
+      list-style: none;
+    }
+
+    .file-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background-color: rgba(29, 39, 51, 0.035);
+      margin-bottom: 8px;
+    }
+
+    .file-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .file-name {
+      font-size: 0.92rem;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .file-size {
+      font-size: 0.8rem;
+      opacity: 0.7;
+      margin-top: 2px;
+    }
+
+    .file-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* ícone "mão com caneta": contrato que ainda precisa de assinatura gov.br */
+    .btn-assinar {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--cor-principal);
+      background-color: var(--cor-cartao);
+      color: var(--cor-principal);
+      text-decoration: none;
+      flex-shrink: 0;
+      transition: background-color 0.001s ease, color 0.001s ease;
+    }
+
+    .btn-assinar:hover,
+    .btn-assinar:focus-visible {
+      background-color: var(--cor-principal);
+      color: var(--cor-cartao);
+      outline: none;
+    }
+
+    .btn-assinar svg {
+      width: 24px;
+      height: 24px;
+      display: block;
+    }
+
+    .btn-assinar .fill-bg {
+      fill: var(--cor-cartao);
+    }
+
+    .empty-msg {
+      text-align: center;
+      padding: 20px 12px;
+      font-size: 0.95rem;
+      opacity: 0.78;
+    }
+
+    footer {
+      text-align: center;
+      padding: 14px 16px;
+      font-size: 0.82rem;
+      opacity: 0.78;
+    }
+
+    footer:empty {
+      display: none;
+    }
+  </style>
+  <script>
+    window.__CFG_CACHE__ = null;
+    window.__CFG_FETCH_PROMISE__ = null;
+
+    (function () {
+      const CACHE_KEY = 'area_cliente_cfg_cache_v2';
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (raw) {
+          const c = JSON.parse(raw);
+          window.__CFG_CACHE__ = c;
+          if (c.corPrincipal) document.documentElement.style.setProperty('--cor-principal', c.corPrincipal);
+          if (c.corTexto) document.documentElement.style.setProperty('--cor-texto', c.corTexto);
+          if (c.corCartao) document.documentElement.style.setProperty('--cor-cartao', c.corCartao);
+          if (c.corFundo) document.documentElement.style.setProperty('--cor-fundo', c.corFundo);
+          if (c.escurecer !== undefined) {
+            document.documentElement.style.setProperty('--escurecer', String((Number(c.escurecer) || 0) / 100));
+          }
+          if (c.titulo) document.title = c.titulo;
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="carregando-inicial">
+  <div id="loadingScreen" class="loading-screen" role="status" aria-live="polite">
+    <svg class="gato-svg" viewBox="40 0 340 215" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <line class="gato-chao" x1="0" y1="202" x2="420" y2="202" stroke="currentColor" stroke-opacity="0.28" stroke-width="3" stroke-linecap="round" stroke-dasharray="16 14"/>
+      <ellipse cx="120" cy="194" rx="50" ry="5.5" fill="#000" fill-opacity="0.16"/>
+      <ellipse cx="312" cy="194" rx="50" ry="5.5" fill="#000" fill-opacity="0.16"/>
+
+      <!-- caixa "página" -->
+      <g class="gato-caixa" stroke="#1c1c1c" stroke-width="3" stroke-linejoin="round">
+        <rect x="190" y="114" width="64" height="52" rx="3" fill="#c8935a"/>
+        <rect x="190" y="114" width="64" height="11" fill="#b07a45"/>
+        <path d="M214 114 V125 M230 114 V125" stroke-width="2" fill="none"/>
+        <rect x="196" y="130" width="52" height="25" rx="2" fill="#f6f5ec" stroke-width="2.5"/>
+        <text x="222" y="148" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#1c1c1c" stroke="none">página</text>
+      </g>
+
+      <g transform="translate(0 0)">
+      <g class="gato-corpo" stroke="#1c1c1c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <g class="gato-rabo" style="animation-delay:0s">
+          <path d="M94 152 C66 154 52 132 60 108" fill="none" stroke="#1c1c1c" stroke-width="16"/>
+          <path d="M94 152 C66 154 52 132 60 108" fill="none" stroke="#f6f5ec" stroke-width="10"/>
+        </g>
+        <g class="gato-perna-a">
+          <rect x="98" y="156" width="16" height="28" rx="7" fill="#f6f5ec"/>
+          <ellipse cx="108" cy="187" rx="12" ry="6.5" fill="#f6f5ec"/>
+        </g>
+        <g class="gato-braco-a">
+          <path d="M90 124 L66 142" fill="none" stroke="#1c1c1c" stroke-width="17"/>
+          <path d="M90 124 L66 142" fill="none" stroke="#a9a0a8" stroke-width="11"/>
+          <circle cx="64" cy="144" r="7.5" fill="#f6f5ec"/>
+        </g>
+        <rect x="86" y="112" width="68" height="54" rx="15" fill="#a9a0a8"/>
+        <path d="M88 138 H152 M88 150 H152" stroke="#f6f5ec" stroke-width="6" fill="none"/>
+        <path d="M108 112 L120 124 L132 112 Z" fill="#f6f5ec" stroke-width="2.5"/>
+        <g class="gato-perna-b">
+          <rect x="126" y="156" width="16" height="28" rx="7" fill="#f6f5ec"/>
+          <ellipse cx="136" cy="187" rx="12" ry="6.5" fill="#f6f5ec"/>
+        </g>
+        <g class="gato-carga-f">
+          <path d="M152 124 L184 134" fill="none" stroke="#1c1c1c" stroke-width="17"/>
+          <path d="M152 124 L184 134" fill="none" stroke="#a9a0a8" stroke-width="11"/>
+          <circle cx="186" cy="136" r="7.5" fill="#f6f5ec"/>
+        </g>
+        <ellipse cx="120" cy="90" rx="47" ry="35" fill="#f6f5ec"/>
+        <path d="M76 92 L61 95 L73 101 L63 108 L77 108" fill="#f6f5ec" stroke-width="2.5"/>
+        <path d="M164 92 L179 95 L167 101 L177 108 L163 108" fill="#f6f5ec" stroke-width="2.5"/>
+        <g class="gato-olhos" stroke="none" style="animation-delay:0.0s">
+          <ellipse cx="104" cy="90" rx="5.5" ry="7.5" fill="#1c1c1c"/>
+          <ellipse cx="136" cy="90" rx="5.5" ry="7.5" fill="#1c1c1c"/>
+          <circle cx="106" cy="87" r="2" fill="#fff"/>
+          <circle cx="138" cy="87" r="2" fill="#fff"/>
+        </g>
+        <path d="M108 101 Q120 117 132 101 Z" fill="#f28ca3" stroke-width="2.5"/>
+        <ellipse cx="120" cy="98" rx="4.5" ry="3.2" fill="#f08aa0" stroke-width="2"/>
+        <path d="M71 74 C71 40 96 24 122 24 C150 24 172 40 172 72 Z" fill="#fbc02d" stroke-width="3.5"/>
+        <path d="M88 56 Q91 42 104 34" fill="none" stroke-width="3.5"/>
+        <rect x="104" y="38" width="36" height="19" rx="2.5" fill="#f6f5ec" stroke-width="2.5" transform="rotate(-3 122 47)"/>
+        <path d="M62 78 Q120 62 182 72 Q181 83 171 85 Q120 75 70 88 Q61 86 62 78 Z" fill="#fbc02d" stroke-width="3.5"/>
+      </g>
+      </g>
+      <g transform="translate(192 0)">
+      <g class="gato-corpo" stroke="#1c1c1c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <g class="gato-rabo" style="animation-delay:-0.25s">
+          <path d="M94 152 C66 154 52 132 60 108" fill="none" stroke="#1c1c1c" stroke-width="16"/>
+          <path d="M94 152 C66 154 52 132 60 108" fill="none" stroke="#f6f5ec" stroke-width="10"/>
+        </g>
+        <g class="gato-perna-a">
+          <rect x="98" y="156" width="16" height="28" rx="7" fill="#f6f5ec"/>
+          <ellipse cx="108" cy="187" rx="12" ry="6.5" fill="#f6f5ec"/>
+        </g>
+        <g class="gato-carga-t">
+          <path d="M90 124 L66 142" fill="none" stroke="#1c1c1c" stroke-width="17"/>
+          <path d="M90 124 L66 142" fill="none" stroke="#8fa7b8" stroke-width="11"/>
+          <circle cx="64" cy="144" r="7.5" fill="#f6f5ec"/>
+        </g>
+        <rect x="86" y="112" width="68" height="54" rx="15" fill="#8fa7b8"/>
+        <path d="M88 138 H152 M88 150 H152" stroke="#f6f5ec" stroke-width="6" fill="none"/>
+        <path d="M108 112 L120 124 L132 112 Z" fill="#f6f5ec" stroke-width="2.5"/>
+        <g class="gato-perna-b">
+          <rect x="126" y="156" width="16" height="28" rx="7" fill="#f6f5ec"/>
+          <ellipse cx="136" cy="187" rx="12" ry="6.5" fill="#f6f5ec"/>
+        </g>
+        <g class="gato-braco-b">
+          <path d="M152 124 L184 134" fill="none" stroke="#1c1c1c" stroke-width="17"/>
+          <path d="M152 124 L184 134" fill="none" stroke="#8fa7b8" stroke-width="11"/>
+          <circle cx="186" cy="136" r="7.5" fill="#f6f5ec"/>
+        </g>
+        <ellipse cx="120" cy="90" rx="47" ry="35" fill="#f6f5ec"/>
+        <path d="M76 92 L61 95 L73 101 L63 108 L77 108" fill="#f6f5ec" stroke-width="2.5"/>
+        <path d="M164 92 L179 95 L167 101 L177 108 L163 108" fill="#f6f5ec" stroke-width="2.5"/>
+        <g class="gato-olhos" stroke="none" style="animation-delay:-2.0s">
+          <ellipse cx="104" cy="90" rx="5.5" ry="7.5" fill="#1c1c1c"/>
+          <ellipse cx="136" cy="90" rx="5.5" ry="7.5" fill="#1c1c1c"/>
+          <circle cx="106" cy="87" r="2" fill="#fff"/>
+          <circle cx="138" cy="87" r="2" fill="#fff"/>
+        </g>
+        <path d="M108 101 Q120 117 132 101 Z" fill="#f28ca3" stroke-width="2.5"/>
+        <ellipse cx="120" cy="98" rx="4.5" ry="3.2" fill="#f08aa0" stroke-width="2"/>
+        <path d="M71 74 C71 40 96 24 122 24 C150 24 172 40 172 72 Z" fill="#fbc02d" stroke-width="3.5"/>
+        <path d="M88 56 Q91 42 104 34" fill="none" stroke-width="3.5"/>
+        <rect x="104" y="38" width="36" height="19" rx="2.5" fill="#f6f5ec" stroke-width="2.5" transform="rotate(-3 122 47)"/>
+        <path d="M62 78 Q120 62 182 72 Q181 83 171 85 Q120 75 70 88 Q61 86 62 78 Z" fill="#fbc02d" stroke-width="3.5"/>
+      </g>
+      </g>
+    </svg>
+    <p class="loading-msg">Estamos carregando a página<span class="pts"><i>.</i><i>.</i><i>.</i></span></p>
+  </div>
+
+  <div id="bgLayer" class="bg-layer"></div>
+  <div id="bgOverlay" class="bg-overlay"></div>
+
+  <main class="main-wrapper">
+    <div id="cardBox" class="card">
+      <div id="brandLogo" class="brand-logo">
+        <img id="brandLogoImg" src="" alt="Logo" fetchpriority="high" decoding="async" />
+      </div>
+
+      <section id="viewLogin" class="view active">
+        <h1 id="tituloLogin">Área do cliente</h1>
+        <p id="subtituloLogin" class="subtitle">Entre com seu CPF e sua senha</p>
+
+        <form id="formLogin">
+          <div class="form-group">
+            <label id="rotuloUsuario" for="inputUsuario">CPF</label>
+            <input id="inputUsuario" type="text" inputmode="numeric" autocomplete="username" required />
+          </div>
+          <div class="form-group">
+            <label id="rotuloSenha" for="inputSenha">Senha</label>
+            <input id="inputSenha" type="password" autocomplete="current-password" required />
+          </div>
+          <button id="botaoEntrar" type="submit" class="btn btn-primary">Entrar</button>
+        </form>
+
+        <div class="links-row">
+          <button id="linkPrimeiroAcesso" type="button" class="link-btn">Primeiro acesso</button>
+          <button id="linkEsqueci" type="button" class="link-btn">Esqueci minha senha</button>
+        </div>
+
+        <div id="alertaLogin" class="alert"></div>
+      </section>
+
+      <section id="viewPrimeiroAcesso" class="view">
+        <h1 id="tituloPrimeiroAcesso">Primeiro acesso</h1>
+        <p id="textoPrimeiroAcesso" class="subtitle">Informe seu CPF para receber a senha provisória por e-mail e definir sua senha definitiva.</p>
+
+        <form id="formPrimeiroAcessoCpf">
+          <div class="form-group">
+            <label id="rotuloCpfPA" for="inputCpfPA">CPF</label>
+            <input id="inputCpfPA" type="text" inputmode="numeric" placeholder="000.000.000-00" required />
+          </div>
+          <button id="botaoPrimeiroAcesso" type="submit" class="btn btn-primary">Enviar senha provisória</button>
+        </form>
+
+        <form id="formPrimeiroAcessoSenha" style="display: none; margin-top: 14px; padding-top: 14px; border-top: 1px dashed rgba(29, 39, 51, 0.16);">
+          <div class="form-group">
+            <label for="inputSenhaProvPA">Senha provisória recebida</label>
+            <input id="inputSenhaProvPA" type="text" autocomplete="one-time-code" required />
+          </div>
+          <div class="form-group">
+            <label id="rotuloNovaSenhaPA" for="inputNovaSenhaPA">Nova senha</label>
+            <input id="inputNovaSenhaPA" type="password" autocomplete="new-password" minlength="8" required />
+          </div>
+          <div class="form-group">
+            <label for="inputConfirmaSenhaPA">Confirmar nova senha</label>
+            <input id="inputConfirmaSenhaPA" type="password" autocomplete="new-password" minlength="8" required />
+          </div>
+          <button id="botaoDefinirSenhaPA" type="submit" class="btn btn-primary">Salvar nova senha e entrar</button>
+          <button id="botaoReenviarPA" type="button" class="btn btn-secondary">Informar outro CPF / reenviar</button>
+        </form>
+
+        <button type="button" class="btn btn-secondary btn-voltar">Voltar ao login</button>
+        <div id="alertaPrimeiroAcesso" class="alert"></div>
+      </section>
+
+      <section id="viewEsqueci" class="view">
+        <h1 id="tituloEsqueci">Recuperar senha</h1>
+        <p id="textoEsqueci" class="subtitle">Informe seu CPF e o e-mail cadastrado. Enviaremos uma senha provisória para esse e-mail.</p>
+
+        <form id="formEsqueci">
+          <div class="form-group">
+            <label id="rotuloCpfEsq" for="inputCpfEsq">CPF</label>
+            <input id="inputCpfEsq" type="text" inputmode="numeric" required />
+          </div>
+          <div class="form-group">
+            <label id="rotuloEmail" for="inputEmailEsq">E-mail</label>
+            <input id="inputEmailEsq" type="email" autocomplete="email" required />
+          </div>
+          <button id="botaoEnviarSenha" type="submit" class="btn btn-primary">Enviar senha provisória</button>
+        </form>
+
+        <button type="button" class="btn btn-secondary btn-voltar">Voltar ao login</button>
+        <div id="alertaEsqueci" class="alert"></div>
+      </section>
+
+      <section id="viewTroca" class="view">
+        <h1 id="tituloTroca">Crie sua nova senha</h1>
+        <p class="subtitle">Digite uma nova senha com pelo menos 8 caracteres.</p>
+
+        <form id="formTroca">
+          <div class="form-group">
+            <label for="inputNovaSenha">Nova senha</label>
+            <input id="inputNovaSenha" type="password" autocomplete="new-password" minlength="8" required />
+          </div>
+          <div class="form-group">
+            <label for="inputConfirmaSenha">Confirmar nova senha</label>
+            <input id="inputConfirmaSenha" type="password" autocomplete="new-password" minlength="8" required />
+          </div>
+          <button id="botaoSalvarSenha" type="submit" class="btn btn-primary">Salvar nova senha</button>
+        </form>
+
+        <div id="alertaTroca" class="alert"></div>
+      </section>
+
+      <section id="viewPainel" class="view">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <h2 id="tituloPainel">Meus arquivos</h2>
+            <div id="painelUsuario" class="panel-user"></div>
+          </div>
+          <button id="botaoSair" type="button" class="btn btn-secondary btn-sm">Sair</button>
+        </div>
+
+        <div id="conteudoArquivos"></div>
+        <div id="alertaPainel" class="alert"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer id="rodape"></footer>
+
+  <script>
+    // URL do Web App (a mesma usada na página "Quero me tornar cliente")
+    const API_URL = 'https://script.google.com/macros/s/AKfycbyxGyW8dyhfqZ0joaSloF8fH4NHkRAPyvM48wv4UZb4fO98uAQMxL_7_MUj_oVMuhT3/exec';
+
+    const POLL_INTERVAL_MS = 10000;
+    const PASTA_POLL_INTERVAL_MS = 20000;
+    const CACHE_KEY = 'area_cliente_cfg_cache_v2';
+
+    const state = {
+      token: '',
+      nome: '',
+      cpfPrimeiroAcesso: '',
+      ultimaAssinaturaCfg: '',
+      ultimaAssinaturaArquivos: '',
+      logoAplicado: '',
+      bgAplicado: '',
+      imgPromise: Promise.resolve(),
+      sincronizandoCfg: false,
+      sincronizandoArquivos: false,
+      timerCfg: null,
+      timerArquivos: null,
+      cfg: {
+        titulo: 'Área do cliente',
+        subtitulo: 'Entre com seu CPF e sua senha',
+        rotuloUsuario: 'CPF',
+        rotuloSenha: 'Senha',
+        botaoEntrar: 'Entrar',
+        linkPrimeiroAcesso: 'Primeiro acesso',
+        tituloPrimeiroAcesso: 'Primeiro acesso',
+        textoPrimeiroAcesso: 'Informe seu CPF para receber a senha provisória por e-mail e definir sua senha definitiva.',
+        botaoPrimeiroAcesso: 'Enviar senha provisória',
+        mensagemPrimeiroAcesso: 'Se houver contrato gerado para este CPF, enviamos a senha provisória para o seu e-mail. Ela vale por 30 minutos. Confira também a caixa de spam.',
+        linkEsqueci: 'Esqueci minha senha',
+        tituloEsqueci: 'Recuperar senha',
+        textoEsqueci: 'Informe seu CPF e o e-mail cadastrado. Enviaremos uma senha provisória para esse e-mail.',
+        rotuloEmail: 'E-mail',
+        botaoEnviarSenha: 'Enviar senha provisória',
+        mensagemEnviada: 'Se os dados estiverem corretos, enviamos a senha provisória para o seu e-mail. Ela vale por 30 minutos. Confira também a caixa de spam.',
+        botaoVoltar: 'Voltar ao login',
+        tituloTroca: 'Crie sua nova senha',
+        botaoSalvarSenha: 'Salvar nova senha',
+        tituloPainel: 'Meus arquivos',
+        botaoBaixar: 'Baixar',
+        textoAssinar: 'Assinar digitalmente no gov.br',
+        linkAssinatura: 'https://assinador.iti.br/',
+        botaoSair: 'Sair',
+        semArquivos: 'Nenhum arquivo disponível por enquanto.',
+        rodape: '',
+        corPrincipal: '#1f5fbf',
+        corTexto: '#1d2733',
+        corCartao: '#ffffff',
+        corFundo: '#eef1f4',
+        logoId: '',
+        imagemId: '',
+        logoUrl: '',
+        imagemUrl: '',
+        escurecer: 30
+      }
+    };
+
+    const $ = id => document.getElementById(id);
+
+    // Diagnóstico: abra o site com ?diag=1 no final do endereço para ver o que está acontecendo
+    const DIAG = /[?&]diag(=|&|$)/.test(location.search);
+    function dlog(msg) {
+      try {
+        console.log('[area-cliente]', msg);
+        if (!DIAG) return;
+        let el = document.getElementById('diagBox');
+        if (!el) {
+          el = document.createElement('pre');
+          el.id = 'diagBox';
+          el.style.cssText = 'position:fixed;left:6px;right:6px;bottom:6px;max-height:45vh;overflow:auto;margin:0;padding:8px;background:#000c;color:#9f9;font:11px/1.35 monospace;z-index:100000;white-space:pre-wrap;word-break:break-all;border-radius:6px';
+          document.body.appendChild(el);
+        }
+        el.textContent += msg + '\n';
+      } catch (e) {}
+    }
+    window.addEventListener('error', ev => dlog('ERRO JS: ' + ev.message));
+    window.addEventListener('unhandledrejection', ev => dlog('ERRO PROMESSA: ' + (ev.reason && ev.reason.message || ev.reason)));
+
+    function salvarCacheConfig(cfg) {
+      try {
+        const c = Object.assign({}, cfg);
+        ['logoUrl', 'imagemUrl'].forEach(k => {
+          if (String(c[k] || '').indexOf('data:') === 0 && c[k].length > 150000) c[k] = '';
+        });
+        localStorage.setItem(CACHE_KEY, JSON.stringify(c));
+      } catch (e) {}
+    }
+
+    function esperar(ms) {
+      return new Promise(r => setTimeout(r, ms));
+    }
+
+    function liberarTelaInicial() {
+      document.body.classList.remove('carregando-inicial');
+      const ld = $('loadingScreen');
+      if (ld) {
+        ld.classList.add('oculta');
+        setTimeout(() => { ld.style.display = 'none'; }, 1);
+      }
+    }
+
+    /* Carrega a imagem antes de mostrar. Se o navegador não conseguir abrir o link
+       (arquivo privado no Drive, por exemplo), pede uma cópia embutida ao Apps Script. */
+    function testarImagem(src) {
+      return new Promise(resolve => {
+        const im = new Image();
+        im.onload = () => resolve(true);
+        im.onerror = () => resolve(false);
+        im.src = src;
+      });
+    }
+
+    async function carregarImagemComFallback(src, tipo) {
+      if (!src) return '';
+      if (src.indexOf('data:') === 0) { dlog(tipo + ': imagem embutida (' + src.length + ' caracteres)'); return src; }
+      if (await testarImagem(src)) { dlog(tipo + ': link abriu OK -> ' + src.slice(0, 70)); return src; }
+      dlog(tipo + ': o navegador NÃO conseguiu abrir ' + src.slice(0, 70) + ' ... pedindo cópia ao servidor');
+      try {
+        const r = await chamarApi({ acao: 'imagem', tipo: tipo });
+        dlog(tipo + ': resposta do servidor -> ' + (r && r.dataUri ? 'cópia recebida (' + r.dataUri.length + ' caracteres)' : JSON.stringify(r).slice(0, 120)));
+        if (r && r.dataUri) return r.dataUri;
+      } catch (e) { dlog(tipo + ': falha ao pedir cópia: ' + e.message); }
+      return '';
+    }
+
+    function aplicarImagens(c) {
+      const tarefas = [];
+
+      const srcLogo = c.logoUrl || '';
+      if (!srcLogo) {
+        state.logoAplicado = '';
+        $('brandLogoImg').removeAttribute('src');
+        $('brandLogo').style.display = 'none';
+      } else if (state.logoAplicado !== srcLogo) {
+        state.logoAplicado = srcLogo;
+        tarefas.push(carregarImagemComFallback(srcLogo, 'logo').then(src => {
+          if (state.logoAplicado !== srcLogo) return;
+          if (src) {
+            $('brandLogoImg').src = src;
+            $('brandLogo').style.display = 'flex';
+          } else {
+            $('brandLogo').style.display = 'none';
+          }
+        }));
+      }
+
+      const srcBg = c.imagemUrl || '';
+      if (!srcBg) {
+        state.bgAplicado = '';
+        $('bgLayer').style.backgroundImage = '';
+        $('bgLayer').style.display = 'none';
+        $('bgOverlay').style.display = 'none';
+      } else if (state.bgAplicado !== srcBg) {
+        state.bgAplicado = srcBg;
+        tarefas.push(carregarImagemComFallback(srcBg, 'fundo').then(src => {
+          if (state.bgAplicado !== srcBg) return;
+          if (src) {
+            $('bgLayer').style.backgroundImage = 'url("' + src + '")';
+            $('bgLayer').style.display = 'block';
+            $('bgOverlay').style.display = 'block';
+          }
+        }));
+      }
+
+      return Promise.all(tarefas);
+    }
+
+    function resetarFluxoPrimeiroAcesso() {
+      state.cpfPrimeiroAcesso = '';
+      $('formPrimeiroAcessoCpf').style.display = 'block';
+      $('formPrimeiroAcessoSenha').style.display = 'none';
+      $('inputSenhaProvPA').value = '';
+      $('inputNovaSenhaPA').value = '';
+      $('inputConfirmaSenhaPA').value = '';
+    }
+
+    function mostrarAlerta(el, msg, tipo = 'error') {
+      if (!msg) {
+        el.textContent = '';
+        el.className = 'alert';
+        return;
+      }
+      el.textContent = msg;
+      el.className = 'alert ' + tipo;
+    }
+
+    function limparAlertas() {
+      ['alertaLogin', 'alertaPrimeiroAcesso', 'alertaEsqueci', 'alertaTroca', 'alertaPainel']
+        .forEach(id => mostrarAlerta($(id), ''));
+    }
+
+    function navegar(viewId) {
+      limparAlertas();
+      if (viewId !== 'viewPrimeiroAcesso') {
+        resetarFluxoPrimeiroAcesso();
+      }
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      $(viewId).classList.add('active');
+      $('cardBox').classList.toggle('wide', viewId === 'viewPainel');
+    }
+
+    function formatarBytes(bytes) {
+      const n = Number(bytes || 0);
+      if (!n) return '';
+      if (n < 1024) return n + ' B';
+      if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+      return (n / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function driveViewUrl(id, dataUrlDireto) {
+      if (dataUrlDireto) return dataUrlDireto;
+      return 'https://lh3.googleusercontent.com/d/' + encodeURIComponent(id);
+    }
+
+    function aplicarConfig(cfg) {
+      state.cfg = Object.assign({}, state.cfg, cfg || {});
+      const c = state.cfg;
+
+      document.title = c.titulo || 'Área do cliente';
+      document.documentElement.style.setProperty('--cor-principal', c.corPrincipal || '#1f5fbf');
+      document.documentElement.style.setProperty('--cor-texto', c.corTexto || '#1d2733');
+      document.documentElement.style.setProperty('--cor-cartao', c.corCartao || '#ffffff');
+      document.documentElement.style.setProperty('--cor-fundo', c.corFundo || '#eef1f4');
+      document.documentElement.style.setProperty('--escurecer', String((Number(c.escurecer) || 0) / 100));
+
+      state.imgPromise = aplicarImagens(c);
+
+      $('tituloLogin').textContent = c.titulo || 'Área do cliente';
+      $('subtituloLogin').textContent = c.subtitulo || '';
+      $('rotuloUsuario').textContent = c.rotuloUsuario || 'CPF';
+      $('rotuloSenha').textContent = c.rotuloSenha || 'Senha';
+      $('botaoEntrar').textContent = c.botaoEntrar || 'Entrar';
+      $('linkPrimeiroAcesso').textContent = c.linkPrimeiroAcesso || 'Primeiro acesso';
+      $('linkEsqueci').textContent = c.linkEsqueci || 'Esqueci minha senha';
+
+      $('tituloPrimeiroAcesso').textContent = c.tituloPrimeiroAcesso || 'Primeiro acesso';
+      $('textoPrimeiroAcesso').textContent = c.textoPrimeiroAcesso || '';
+      $('rotuloCpfPA').textContent = c.rotuloUsuario || 'CPF';
+      $('botaoPrimeiroAcesso').textContent = c.botaoPrimeiroAcesso || 'Enviar senha provisória';
+
+      $('tituloEsqueci').textContent = c.tituloEsqueci || 'Recuperar senha';
+      $('textoEsqueci').textContent = c.textoEsqueci || '';
+      $('rotuloCpfEsq').textContent = c.rotuloUsuario || 'CPF';
+      $('rotuloEmail').textContent = c.rotuloEmail || 'E-mail';
+      $('botaoEnviarSenha').textContent = c.botaoEnviarSenha || 'Enviar senha provisória';
+
+      document.querySelectorAll('.btn-voltar').forEach(btn => {
+        btn.textContent = c.botaoVoltar || 'Voltar ao login';
+      });
+
+      $('tituloTroca').textContent = c.tituloTroca || 'Crie sua nova senha';
+      $('botaoSalvarSenha').textContent = c.botaoSalvarSenha || 'Salvar nova senha';
+
+      $('tituloPainel').textContent = c.tituloPainel || 'Meus arquivos';
+      $('botaoSair').textContent = c.botaoSair || 'Sair';
+      $('rodape').textContent = c.rodape || '';
+
+      if (state.nome && $('painelUsuario').textContent) {
+        $('painelUsuario').textContent = 'Olá, ' + state.nome;
+      }
+    }
+
+    function dispositivoInfo() {
+      try {
+        const u = navigator.userAgent;
+        const so = /Windows/.test(u) ? 'Windows' : /Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iOS' : /Mac/.test(u) ? 'macOS' : /Linux/.test(u) ? 'Linux' : '?';
+        const nav = /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Chrome\//.test(u) ? 'Chrome' : /Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : '?';
+        return so + ' · ' + nav + ' · ' + (/Mobi|Android|iPhone/.test(u) ? 'celular' : 'computador') + ' · ' + screen.width + 'x' + screen.height;
+      } catch (e) { return ''; }
+    }
+
+    async function chamarApi(payload, opts = {}) {
+      if (!API_URL || API_URL.indexOf('http') !== 0) {
+        return { erro: 'Configure a variável API_URL no arquivo HTML.' };
+      }
+      const sep = API_URL.indexOf('?') === -1 ? '?' : '&';
+      const url = opts.bustCache ? (API_URL + sep + '_ts=' + Date.now()) : API_URL;
+      const resp = await fetch(url, {
+        method: 'POST',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({ dispositivo: dispositivoInfo() }, payload))
+      });
+      return await resp.json();
+    }
+
+    async function buscarConfigRapida() {
+      if (!API_URL || API_URL.indexOf('http') !== 0) { dlog('API_URL NÃO configurada: ' + API_URL); return null; }
+      dlog('API_URL: ' + API_URL);
+      try {
+        const r = await chamarApi({ acao: 'config', _t: Date.now() }, { bustCache: true });
+        if (r && !r.erro && r.titulo !== undefined) {
+          dlog('config via POST OK | logoUrl: ' + (r.logoUrl ? r.logoUrl.slice(0, 60) + ' (' + r.logoUrl.length + ')' : 'VAZIO') +
+               ' | imagemUrl: ' + (r.imagemUrl ? r.imagemUrl.slice(0, 60) + ' (' + r.imagemUrl.length + ')' : 'VAZIO'));
+          return r;
+        }
+        dlog('config via POST resposta inesperada: ' + JSON.stringify(r).slice(0, 200));
+      } catch (e) { dlog('config via POST falhou: ' + e.message); }
+      try {
+        const sep = API_URL.indexOf('?') === -1 ? '?' : '&';
+        const resp = await fetch(API_URL + sep + 'acao=config&_ts=' + Date.now(), { method: 'GET', cache: 'no-store' });
+        const json = await resp.json();
+        if (json && !json.erro && json.titulo !== undefined) { dlog('config via GET OK'); return json; }
+        dlog('config via GET resposta inesperada: ' + JSON.stringify(json).slice(0, 200));
+      } catch (e) { dlog('config via GET falhou: ' + e.message); }
+      return null;
+    }
+
+    async function sincronizarConfigPlanilha(forcar = false) {
+      if (state.sincronizandoCfg) return;
+      if (!API_URL || API_URL.indexOf('http') !== 0) return;
+      if (!forcar && document.hidden) return;
+
+      state.sincronizandoCfg = true;
+      try {
+        const cfgRemote = await buscarConfigRapida();
+        if (cfgRemote && !cfgRemote.erro) {
+          const assinatura = JSON.stringify(cfgRemote);
+          if (forcar || assinatura !== state.ultimaAssinaturaCfg) {
+            state.ultimaAssinaturaCfg = assinatura;
+            salvarCacheConfig(cfgRemote);
+            aplicarConfig(cfgRemote);
+            if (state.token && state.ultimaAssinaturaArquivos) carregarPainel({ silencioso: true, forcar: true });
+          }
+        }
+      } catch (e) {}
+      finally {
+        state.sincronizandoCfg = false;
+      }
+    }
+
+    function renderizarArquivos(data) {
+      const container = $('conteudoArquivos');
+      container.innerHTML = '';
+
+      const pastas = Array.isArray(data.pastas) ? data.pastas : [];
+      const soltos = Array.isArray(data.soltos) ? data.soltos : [];
+      let total = 0;
+
+      pastas.forEach(p => {
+        const arquivos = Array.isArray(p.arquivos) ? p.arquivos : [];
+        if (!arquivos.length) return;
+        total += arquivos.length;
+
+        const bloco = document.createElement('div');
+        bloco.className = 'folder-block';
+
+        const titulo = document.createElement('div');
+        titulo.className = 'folder-heading';
+        titulo.textContent = p.nome;
+        bloco.appendChild(titulo);
+
+        const ul = document.createElement('ul');
+        ul.className = 'file-list';
+
+        arquivos.forEach(arq => {
+          ul.appendChild(criarItemArquivo(arq));
+        });
+
+        bloco.appendChild(ul);
+        container.appendChild(bloco);
+      });
+
+      if (soltos.length) {
+        total += soltos.length;
+        const bloco = document.createElement('div');
+        bloco.className = 'folder-block';
+
+        const titulo = document.createElement('div');
+        titulo.className = 'folder-heading';
+        titulo.textContent = 'Outros arquivos';
+        bloco.appendChild(titulo);
+
+        const ul = document.createElement('ul');
+        ul.className = 'file-list';
+        soltos.forEach(arq => ul.appendChild(criarItemArquivo(arq)));
+
+        bloco.appendChild(ul);
+        container.appendChild(bloco);
+      }
+
+      if (total === 0) {
+        const vazio = document.createElement('div');
+        vazio.className = 'empty-msg';
+        vazio.textContent = state.cfg.semArquivos || 'Nenhum arquivo disponível por enquanto.';
+        container.appendChild(vazio);
+      }
+    }
+
+    const SVG_ASSINAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
+      '<path d="M1.6 20.6c1.2-1.6 2.2-1.7 3-.4.7 1.1 1.5 1.1 2.3-.1.7-1 1.5-1 2.2.1"/>' +
+      '<g transform="translate(14.4 10.2) rotate(40)">' +
+      '<path class="fill-bg" d="M-1.5 -10.5h3v14.2l-1.5 4.6-1.5-4.6z"/>' +
+      '<path d="M-1.5 -8.2h3"/>' +
+      '<path class="fill-bg" d="M-4.4 -2.6c0-1.6 1.1-2.7 2.6-2.7h3.6c1.5 0 2.6 1.1 2.6 2.7v2.4c0 1.7-1.1 2.8-2.6 2.8h-3.6c-1.5 0-2.6-1.1-2.6-2.8z"/>' +
+      '<path d="M-1.6 -5.2v2.6M1.2 -5.2v2.6"/>' +
+      '<path d="M-4.4 -1.4c-1.4-.6-2.9-.2-3 .9-.1 1 .9 1.6 3 1.4"/>' +
+      '</g></svg>';
+
+    function linkAssinaturaSeguro() {
+      const url = String(state.cfg.linkAssinatura || '');
+      return /^https:\/\//i.test(url) ? url : 'https://assinador.iti.br/';
+    }
+
+    function criarItemArquivo(arq) {
+      const li = document.createElement('li');
+      li.className = 'file-item';
+
+      const meta = document.createElement('div');
+      meta.className = 'file-meta';
+
+      const nomeEl = document.createElement('div');
+      nomeEl.className = 'file-name';
+      nomeEl.textContent = arq.nome;
+
+      const tamEl = document.createElement('div');
+      tamEl.className = 'file-size';
+      tamEl.textContent = formatarBytes(arq.tamanho);
+
+      meta.appendChild(nomeEl);
+      if (tamEl.textContent) meta.appendChild(tamEl);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-primary btn-sm';
+      btn.textContent = state.cfg.botaoBaixar || 'Baixar';
+      btn.addEventListener('click', () => baixarArquivo(arq.id, arq.nome, btn));
+
+      const acoes = document.createElement('div');
+      acoes.className = 'file-actions';
+      acoes.appendChild(btn);
+
+      // contrato com menos de 2 assinaturas digitais: ícone para assinar no gov.br (extremidade oposta ao nome)
+      if (arq.assinar) {
+        const textoAssinar = state.cfg.textoAssinar || 'Assinar digitalmente no gov.br';
+        const link = document.createElement('a');
+        link.className = 'btn-assinar';
+        link.href = linkAssinaturaSeguro();
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.title = textoAssinar;
+        link.setAttribute('aria-label', textoAssinar);
+        link.innerHTML = SVG_ASSINAR;
+        acoes.appendChild(link);
+      }
+
+      li.appendChild(meta);
+      li.appendChild(acoes);
+      return li;
+    }
+
+    async function carregarPainel(opts = {}) {
+      const silencioso = Boolean(opts.silencioso);
+      if (!state.token) return;
+      if (state.sincronizandoArquivos) return;
+      if (silencioso && document.hidden) return;
+
+      state.sincronizandoArquivos = true;
+      try {
+        if (!silencioso) {
+          state.ultimaAssinaturaArquivos = '';
+          $('painelUsuario').textContent = state.nome ? 'Olá, ' + state.nome : '';
+          navegar('viewPainel');
+          $('conteudoArquivos').innerHTML = '<div class="empty-msg">Carregando arquivos...</div>';
+        }
+
+        const r = await chamarApi({ acao: 'listar', token: state.token, _t: Date.now() }, { bustCache: true });
+        if (!r || !r.ok) {
+          if (r && r.trocar) {
+            navegar('viewTroca');
+            return;
+          }
+          if (r && r.expirou) {
+            state.token = '';
+            state.ultimaAssinaturaArquivos = '';
+            navegar('viewLogin');
+            mostrarAlerta($('alertaLogin'), r.erro || 'Sessão expirada.');
+            return;
+          }
+          if (!silencioso) {
+            $('conteudoArquivos').innerHTML = '';
+            mostrarAlerta($('alertaPainel'), (r && r.erro) || 'Não foi possível carregar os arquivos.');
+          }
+          return;
+        }
+
+        const assinatura = JSON.stringify({
+          pastas: r.pastas || [],
+          soltos: r.soltos || []
+        });
+        if (!silencioso || opts.forcar || assinatura !== state.ultimaAssinaturaArquivos) {
+          state.ultimaAssinaturaArquivos = assinatura;
+          renderizarArquivos(r);
+        }
+      } catch (e) {
+        if (!silencioso) {
+          $('conteudoArquivos').innerHTML = '';
+          mostrarAlerta($('alertaPainel'), 'Não foi possível carregar os arquivos.');
+        }
+      } finally {
+        state.sincronizandoArquivos = false;
+      }
+    }
+
+    function iniciarSincronizacaoContinua() {
+      if (state.timerCfg) clearInterval(state.timerCfg);
+      if (state.timerArquivos) clearInterval(state.timerArquivos);
+
+      state.timerCfg = setInterval(() => {
+        sincronizarConfigPlanilha(false);
+      }, POLL_INTERVAL_MS);
+
+      state.timerArquivos = setInterval(() => {
+        if (state.token && $('viewPainel').classList.contains('active')) {
+          carregarPainel({ silencioso: true });
+        }
+      }, PASTA_POLL_INTERVAL_MS);
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          sincronizarConfigPlanilha(true);
+          if (state.token && $('viewPainel').classList.contains('active')) {
+            carregarPainel({ silencioso: true });
+          }
+        }
+      });
+
+      window.addEventListener('focus', () => {
+        sincronizarConfigPlanilha(true);
+      });
+    }
+
+    async function baixarArquivo(id, nomePadrao, btn) {
+      const textoOriginal = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '...';
+      mostrarAlerta($('alertaPainel'), '');
+
+      try {
+        const r = await chamarApi({ acao: 'baixar', token: state.token, id });
+        if (!r || !r.ok) {
+          if (r && r.expirou) {
+            state.token = '';
+            navegar('viewLogin');
+            mostrarAlerta($('alertaLogin'), r.erro || 'Sessão expirada.');
+            return;
+          }
+          mostrarAlerta($('alertaPainel'), (r && r.erro) || 'Não foi possível baixar o arquivo.');
+          return;
+        }
+
+        const binStr = atob(r.dados);
+        const len = binStr.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+          bytes[i] = binStr.charCodeAt(i);
+        }
+        const blob = new Blob([bytes], { type: r.tipo || 'application/octet-stream' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = r.nome || nomePadrao || 'arquivo';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      } catch (e) {
+        mostrarAlerta($('alertaPainel'), 'Erro ao baixar o arquivo.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = textoOriginal;
+      }
+    }
+
+    $('formLogin').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = $('botaoEntrar');
+      btn.disabled = true;
+      mostrarAlerta($('alertaLogin'), '');
+
+      try {
+        const r = await chamarApi({
+          acao: 'login',
+          usuario: $('inputUsuario').value.trim(),
+          senha: $('inputSenha').value
+        });
+        if (!r || !r.ok) {
+          mostrarAlerta($('alertaLogin'), (r && r.erro) || 'Não foi possível entrar.');
+          return;
+        }
+        state.token = r.token;
+        state.nome = r.nome || '';
+        $('inputSenha').value = '';
+        if (r.trocarSenha) {
+          navegar('viewTroca');
+        } else {
+          await carregarPainel();
+        }
+      } catch (err) {
+        mostrarAlerta($('alertaLogin'), 'Erro de conexão. Tente novamente.');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $('linkPrimeiroAcesso').addEventListener('click', () => navegar('viewPrimeiroAcesso'));
+    $('linkEsqueci').addEventListener('click', () => navegar('viewEsqueci'));
+    document.querySelectorAll('.btn-voltar').forEach(btn => {
+      btn.addEventListener('click', () => navegar('viewLogin'));
+    });
+
+    $('formPrimeiroAcessoCpf').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = $('botaoPrimeiroAcesso');
+      btn.disabled = true;
+      mostrarAlerta($('alertaPrimeiroAcesso'), '');
+
+      const cpfDigitado = $('inputCpfPA').value.trim();
+
+      try {
+        const r = await chamarApi({
+          acao: 'primeiro_acesso',
+          cpf: cpfDigitado
+        });
+        if (!r || !r.ok) {
+          mostrarAlerta($('alertaPrimeiroAcesso'), (r && r.erro) || 'Não foi possível processar a solicitação.');
+          return;
+        }
+        state.cpfPrimeiroAcesso = cpfDigitado;
+        $('formPrimeiroAcessoCpf').style.display = 'none';
+        $('formPrimeiroAcessoSenha').style.display = 'block';
+        $('inputSenhaProvPA').value = '';
+        $('inputNovaSenhaPA').value = '';
+        $('inputConfirmaSenhaPA').value = '';
+        $('inputSenhaProvPA').focus();
+        mostrarAlerta($('alertaPrimeiroAcesso'), state.cfg.mensagemPrimeiroAcesso, 'info');
+      } catch (err) {
+        mostrarAlerta($('alertaPrimeiroAcesso'), 'Erro de conexão. Tente novamente.');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $('botaoReenviarPA').addEventListener('click', () => {
+      resetarFluxoPrimeiroAcesso();
+      mostrarAlerta($('alertaPrimeiroAcesso'), '');
+      $('inputCpfPA').focus();
+    });
+
+    $('formPrimeiroAcessoSenha').addEventListener('submit', async e => {
+      e.preventDefault();
+      const senhaProv = $('inputSenhaProvPA').value.trim();
+      const nova = $('inputNovaSenhaPA').value;
+      const confirma = $('inputConfirmaSenhaPA').value;
+      mostrarAlerta($('alertaPrimeiroAcesso'), '');
+
+      if (!senhaProv) {
+        mostrarAlerta($('alertaPrimeiroAcesso'), 'Informe a senha provisória enviada para o seu e-mail.');
+        return;
+      }
+      if (nova.length < 8) {
+        mostrarAlerta($('alertaPrimeiroAcesso'), 'Use uma senha com pelo menos 8 caracteres.');
+        return;
+      }
+      if (nova !== confirma) {
+        mostrarAlerta($('alertaPrimeiroAcesso'), 'As senhas não coincidem.');
+        return;
+      }
+
+      const btn = $('botaoDefinirSenhaPA');
+      btn.disabled = true;
+
+      try {
+        const loginResp = await chamarApi({
+          acao: 'login',
+          usuario: state.cpfPrimeiroAcesso || $('inputCpfPA').value.trim(),
+          senha: senhaProv
+        });
+        if (!loginResp || !loginResp.ok) {
+          mostrarAlerta($('alertaPrimeiroAcesso'), (loginResp && loginResp.erro) || 'Senha provisória inválida ou expirada.');
+          return;
+        }
+
+        state.token = loginResp.token;
+        state.nome = loginResp.nome || '';
+
+        const trocaResp = await chamarApi({
+          acao: 'trocar',
+          token: state.token,
+          nova
+        });
+        if (!trocaResp || !trocaResp.ok) {
+          if (trocaResp && trocaResp.expirou) {
+            state.token = '';
+            resetarFluxoPrimeiroAcesso();
+            mostrarAlerta($('alertaPrimeiroAcesso'), trocaResp.erro || 'Sessão expirada. Informe o CPF novamente.');
+            return;
+          }
+          mostrarAlerta($('alertaPrimeiroAcesso'), (trocaResp && trocaResp.erro) || 'Não foi possível salvar a nova senha.');
+          return;
+        }
+
+        resetarFluxoPrimeiroAcesso();
+        $('inputCpfPA').value = '';
+        await carregarPainel();
+      } catch (err) {
+        mostrarAlerta($('alertaPrimeiroAcesso'), 'Erro de conexão. Tente novamente.');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $('formEsqueci').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = $('botaoEnviarSenha');
+      btn.disabled = true;
+      mostrarAlerta($('alertaEsqueci'), '');
+
+      try {
+        const r = await chamarApi({
+          acao: 'esqueci',
+          cpf: $('inputCpfEsq').value.trim(),
+          email: $('inputEmailEsq').value.trim()
+        });
+        if (!r || !r.ok) {
+          mostrarAlerta($('alertaEsqueci'), (r && r.erro) || 'Não foi possível processar a solicitação.');
+          return;
+        }
+        mostrarAlerta($('alertaEsqueci'), state.cfg.mensagemEnviada, 'info');
+      } catch (err) {
+        mostrarAlerta($('alertaEsqueci'), 'Erro de conexão. Tente novamente.');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $('formTroca').addEventListener('submit', async e => {
+      e.preventDefault();
+      const nova = $('inputNovaSenha').value;
+      const confirma = $('inputConfirmaSenha').value;
+      mostrarAlerta($('alertaTroca'), '');
+
+      if (nova.length < 8) {
+        mostrarAlerta($('alertaTroca'), 'Use uma senha com pelo menos 8 caracteres.');
+        return;
+      }
+      if (nova !== confirma) {
+        mostrarAlerta($('alertaTroca'), 'As senhas não coincidem.');
+        return;
+      }
+
+      const btn = $('botaoSalvarSenha');
+      btn.disabled = true;
+      try {
+        const r = await chamarApi({ acao: 'trocar', token: state.token, nova });
+        if (!r || !r.ok) {
+          if (r && r.expirou) {
+            state.token = '';
+            navegar('viewLogin');
+            mostrarAlerta($('alertaLogin'), r.erro || 'Sessão expirada.');
+            return;
+          }
+          mostrarAlerta($('alertaTroca'), (r && r.erro) || 'Não foi possível salvar a nova senha.');
+          return;
+        }
+        $('inputNovaSenha').value = '';
+        $('inputConfirmaSenha').value = '';
+        await carregarPainel();
+      } catch (err) {
+        mostrarAlerta($('alertaTroca'), 'Erro de conexão. Tente novamente.');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $('botaoSair').addEventListener('click', async () => {
+      const tk = state.token;
+      state.token = '';
+      state.nome = '';
+      state.ultimaAssinaturaArquivos = '';
+      try {
+        if (tk) await chamarApi({ acao: 'sair', token: tk });
+      } catch (e) {}
+      navegar('viewLogin');
+    });
+
+    (async function init() {
+      const inicio = Date.now();
+      const cache = window.__CFG_CACHE__;
+      let pronto;
+
+      if (cache) {
+        state.ultimaAssinaturaCfg = JSON.stringify(cache);
+        aplicarConfig(cache);
+        pronto = state.imgPromise;
+        sincronizarConfigPlanilha(true);
+      } else {
+        aplicarConfig(state.cfg);
+        pronto = sincronizarConfigPlanilha(true).then(() => state.imgPromise);
+      }
+
+      // espera o visual (cores, logo e fundo) ficar pronto, no máximo 8 segundos
+      await Promise.race([pronto, esperar(8000)]);
+      // mantém o gatinho por pelo menos 1 segundo para não piscar
+      const falta = 1000 - (Date.now() - inicio);
+      if (falta > 0) await esperar(falta);
+
+      liberarTelaInicial();
+      iniciarSincronizacaoContinua();
+    })();
+  </script>
+</body>
+</html>
