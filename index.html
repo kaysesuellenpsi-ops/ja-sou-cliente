@@ -1147,23 +1147,17 @@
         const link = document.createElement('a');
         link.className = 'btn-assinar';
         link.href = linkAssinaturaSeguro();
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
         link.title = textoAssinar;
         link.setAttribute('aria-label', textoAssinar);
         link.innerHTML = SVG_ASSINAR;
         // além de abrir o assinador do gov.br (comportamento do link), já baixa o contrato
         link.addEventListener('click', ev => {
           ev.preventDefault();
-          // abre a aba agora (evita bloqueio de pop-up) e só carrega o gov.br 8 s depois da mensagem
-          const aba = window.open('', '_blank');
+          // baixa o contrato, permanece 8 s nesta página com a mensagem e só então segue para o gov.br
           baixarArquivo(arq.id, arq.nome, null).then(ok => {
-            if (ok) mostrarAlerta($('alertaPainel'), 'Contrato baixado. O site do gov.br abrirá em 8 segundos: escolha o arquivo baixado e posicione a assinatura no campo "CONTRATANTE".', 'info');
-            setTimeout(() => {
-              if (!ok) { if (aba) aba.close(); return; }
-              if (aba) { aba.location.href = linkAssinaturaSeguro(); }
-              else window.open(linkAssinaturaSeguro(), '_blank');
-            }, 8000);
+            if (!ok) return;
+            mostrarAlerta($('alertaPainel'), 'Contrato baixado. Você será encaminhado ao gov.br em 8 segundos: escolha o arquivo baixado e posicione a assinatura no campo "CONTRATANTE".', 'info');
+            setTimeout(() => { window.location.href = linkAssinaturaSeguro(); }, 8000);
           });
         });
         acoes.appendChild(link);
