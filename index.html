@@ -1154,7 +1154,7 @@
         // além de abrir o assinador do gov.br (comportamento do link), já baixa o contrato
         link.addEventListener('click', () => {
           baixarArquivo(arq.id, arq.nome, null).then(ok => {
-            if (ok) mostrarAlerta($('alertaPainel'), 'Contrato baixado. No site do gov.br, escolha o arquivo baixado e posicione a assinatura no campo "CONTRATANTE".', 'success');
+            if (ok) mostrarAlerta($('alertaPainel'), 'Contrato baixado. No site do gov.br, escolha o arquivo baixado e posicione a assinatura no campo "CONTRATANTE".', 'info');
           });
         });
         acoes.appendChild(link);
@@ -1249,7 +1249,7 @@
     async function baixarArquivo(id, nomePadrao, btn) {
       const textoOriginal = btn ? btn.textContent : '';
       if (btn) { btn.disabled = true; btn.textContent = '...'; }
-      mostrarAlerta($('alertaPainel'), '');
+      mostrarAlerta($('alertaPainel'), 'Baixando o arquivo, aguarde...', 'info');
 
       try {
         const r = await chamarApi({ acao: 'baixar', token: state.token, id });
@@ -1272,13 +1272,20 @@
         }
         const blob = new Blob([bytes], { type: r.tipo || 'application/octet-stream' });
         const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = r.nome || nomePadrao || 'arquivo';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        // navegadores embutidos (WhatsApp, Instagram, iOS, WebView) ignoram o atributo "download": abre o arquivo
+        const embutido = /iPhone|iPad|iPod|FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)/i.test(navigator.userAgent);
+        if (embutido) {
+          window.open(url, '_blank');
+        } else {
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = r.nome || nomePadrao || 'arquivo';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        }
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        mostrarAlerta($('alertaPainel'), 'Arquivo baixado: ' + (r.nome || nomePadrao || 'arquivo') + '. Confira a pasta de downloads do seu aparelho.', 'info');
         return true;
       } catch (e) {
         mostrarAlerta($('alertaPainel'), 'Erro ao baixar o arquivo.');
