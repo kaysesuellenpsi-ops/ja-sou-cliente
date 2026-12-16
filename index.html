@@ -1151,6 +1151,12 @@
         link.title = textoAssinar;
         link.setAttribute('aria-label', textoAssinar);
         link.innerHTML = SVG_ASSINAR;
+        // além de abrir o assinador do gov.br (comportamento do link), já baixa o contrato
+        link.addEventListener('click', () => {
+          baixarArquivo(arq.id, arq.nome, null).then(ok => {
+            if (ok) mostrarAlerta($('alertaPainel'), 'Contrato baixado. No site do gov.br, escolha o arquivo baixado e posicione a assinatura no campo "CONTRATANTE".', 'success');
+          });
+        });
         acoes.appendChild(link);
       }
 
@@ -1241,9 +1247,8 @@
     }
 
     async function baixarArquivo(id, nomePadrao, btn) {
-      const textoOriginal = btn.textContent;
-      btn.disabled = true;
-      btn.textContent = '...';
+      const textoOriginal = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = '...'; }
       mostrarAlerta($('alertaPainel'), '');
 
       try {
@@ -1274,11 +1279,11 @@
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1500);
+        return true;
       } catch (e) {
         mostrarAlerta($('alertaPainel'), 'Erro ao baixar o arquivo.');
       } finally {
-        btn.disabled = false;
-        btn.textContent = textoOriginal;
+        if (btn) { btn.disabled = false; btn.textContent = textoOriginal; }
       }
     }
 
